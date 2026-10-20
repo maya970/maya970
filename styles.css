@@ -218,6 +218,7 @@ body {
 
 .list-scroller {
   display: flex;
+  align-items: center;
   gap: 1.35rem;
   padding: 2rem calc(50vw - 110px) 3rem;
   overflow-x: auto;
@@ -242,10 +243,12 @@ body {
 }
 
 .card {
+  --lift: 0px;
   position: relative;
   flex: 0 0 220px;
   width: 220px;
   height: 220px;
+  margin-top: var(--lift);
   scroll-snap-align: center;
   border: 1px solid rgba(90, 212, 255, 0.55);
   border-radius: 6px;
@@ -286,9 +289,18 @@ body {
   border-top: none;
 }
 
+.card:nth-child(8n + 1) { --lift: -36px; }
+.card:nth-child(8n + 2) { --lift: 30px; }
+.card:nth-child(8n + 3) { --lift: -12px; }
+.card:nth-child(8n + 4) { --lift: 46px; }
+.card:nth-child(8n + 5) { --lift: -28px; }
+.card:nth-child(8n + 6) { --lift: 16px; }
+.card:nth-child(8n + 7) { --lift: -48px; }
+.card:nth-child(8n + 8) { --lift: 24px; }
+
 .card:hover,
 .card:focus-visible {
-  transform: translateY(-12px) translateZ(36px) scale(1.03);
+  transform: translateY(-16px) translateZ(36px) scale(1.03);
   border-color: rgba(90, 212, 255, 0.95);
   box-shadow:
     0 0 32px rgba(90, 212, 255, 0.45),
@@ -471,6 +483,20 @@ body {
   font-size: 0.88rem;
   color: var(--text-soft);
   line-height: 1.55;
+}
+
+.lb-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.9rem;
+  margin-top: 0.7rem !important;
+}
+
+.lb-links a {
+  color: #1280a8;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
 }
 
 @media (max-width: 640px) {
