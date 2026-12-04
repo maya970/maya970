@@ -6,9 +6,9 @@ const POSTS = [
   {
     id: "01",
     title: "推荐",
-    excerpt: "从马克书库里随机挑几本。先登录，再看你可能喜欢。",
+    excerpt: "冒险者公会的推荐页。先登录站内账号，再看你可能喜欢。",
     image: "./works/work-01.jpg",
-    links: [{ name: "推荐", href: "./recommend.html" }],
+    links: [{ name: "推荐", href: "https://mxzgh.com/recommend.php" }],
   },
   {
     id: "02",
