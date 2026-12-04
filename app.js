@@ -5,10 +5,10 @@
 const POSTS = [
   {
     id: "01",
-    title: "PHP网站：mxzgh.com（冒险者公会）",
-    excerpt: "让我们把小说动漫中的冒险者公会带到现实当中！零工自荐委托网|兼职|服务业|委托|远程|数字游民。",
+    title: "推荐",
+    excerpt: "从马克书库里随机挑几本。先登录，再看你可能喜欢。",
     image: "./works/work-01.jpg",
-    links: [{ name: "静态展示页", href: "https://mxzgh.com" }],
+    links: [{ name: "推荐", href: "./recommend.html" }],
   },
   {
     id: "02",
