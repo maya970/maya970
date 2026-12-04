@@ -2,12 +2,12 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no">
 <title>推荐</title>
 <style>
   :root { --green: #c7edcc; --ink: #1e2a22; --muted: #5c6b62; --line: #d5e6d8; }
   * { box-sizing: border-box; }
-  html, body { margin: 0; min-height: 100%; }
+  html, body { margin: 0; min-height: 100%; touch-action: manipulation; }
   body {
     font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
     color: var(--ink);
@@ -271,6 +271,10 @@
   document.getElementById("closeLike").addEventListener("click", function () {
     like.style.display = "none";
   });
+  document.addEventListener("gesturestart", function (e) { e.preventDefault(); });
+  document.addEventListener("wheel", function (e) {
+    if (e.ctrlKey) e.preventDefault();
+  }, { passive: false });
   document.getElementById("user").focus();
 })();
 </script>
