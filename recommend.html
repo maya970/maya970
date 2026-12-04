@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>推荐</title>
+<style>
+  :root { --green: #c7edcc; --ink: #1e2a22; --muted: #5c6b62; --line: #d5e6d8; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: var(--ink);
+    background: #f3f7f4;
+  }
+  .gate, .like {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: rgba(22, 36, 28, .45);
+  }
+  .like { display: none; }
+  .card {
+    width: min(420px, 100%);
+    background: #fff;
+    border-radius: 16px;
+    padding: 28px 24px 22px;
+    box-shadow: 0 18px 50px rgba(0,0,0,.18);
+  }
+  .like .card { width: min(560px, 100%); max-height: min(86vh, 760px); overflow: auto; }
+  h1 { margin: 0 0 6px; font-size: 22px; font-weight: 650; }
+  p.lead { margin: 0 0 18px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+  label { display: block; margin: 12px 0 6px; font-size: 13px; color: var(--muted); }
+  input {
+    width: 100%;
+    height: 42px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 0 12px;
+    font-size: 15px;
+    background: #f7fbf8;
+  }
+  .row { display: flex; gap: 8px; margin-top: 18px; }
+  button {
+    height: 42px;
+    border: 0;
+    border-radius: 10px;
+    padding: 0 16px;
+    font-size: 15px;
+    cursor: pointer;
+  }
+  button.primary { background: #2f4a3a; color: #fff; flex: 1; }
+  button.ghost { background: var(--green); color: var(--ink); }
+  .error { min-height: 20px; margin: 10px 0 0; color: #9b2c2c; font-size: 13px; }
+  .book { padding: 12px 0; border-top: 1px solid var(--line); }
+  .book strong { display: block; font-size: 16px; }
+  .book span { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; }
+  .book p { margin: 8px 0 0; font-size: 14px; line-height: 1.65; }
+  .book a { color: #1a0dab; text-decoration: none; }
+  .page { max-width: 720px; margin: 0 auto; padding: 48px 20px 80px; }
+  .page h2 { margin: 0 0 8px; font-weight: 650; }
+</style>
+</head>
+<body>
+  <main class="page" hidden>
+    <h2>推荐</h2>
+    <p class="lead">登录之后，从书目里随机挑几本。</p>
+    <button class="ghost" id="again" type="button">再看看你可能喜欢</button>
+  </main>
+
+  <div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+    <form class="card" id="loginForm">
+      <h1 id="loginTitle">登录</h1>
+      <p class="lead">先登录，才能看推荐。</p>
+      <label for="user">账号</label>
+      <input id="user" name="user" autocomplete="username" required>
+      <label for="pass">密码</label>
+      <input id="pass" name="pass" type="password" autocomplete="current-password" required>
+      <p class="error" id="loginError"></p>
+      <div class="row">
+        <button class="primary" type="submit">登录</button>
+        <button class="ghost" id="register" type="button">注册</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="like" id="like" role="dialog" aria-modal="true" aria-labelledby="likeTitle">
+    <div class="card">
+      <h1 id="likeTitle">你可能喜欢</h1>
+      <p class="lead" id="likeStatus">正在从书目里挑……</p>
+      <div id="likeList"></div>
+      <div class="row">
+        <button class="primary" id="refresh" type="button">换一批</button>
+        <button class="ghost" id="closeLike" type="button">关闭</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function () {
+  var USERS = "recommend.users";
+  var gate = document.getElementById("gate");
+  var like = document.getElementById("like");
+  var page = document.querySelector(".page");
+  var form = document.getElementById("loginForm");
+  var error = document.getElementById("loginError");
+  var list = document.getElementById("likeList");
+  var status = document.getElementById("likeStatus");
+  var paths = null;
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") e.preventDefault();
+  });
+
+  function users() {
+    try { return JSON.parse(localStorage.getItem(USERS) || "{}"); }
+    catch (e) { return {}; }
+  }
+  function saveUsers(map) {
+    localStorage.setItem(USERS, JSON.stringify(map));
+  }
+  function hash(text) {
+    if (!window.crypto || !crypto.subtle) return Promise.reject(new Error("need-https"));
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then(function (buf) {
+      return Array.from(new Uint8Array(buf)).map(function (b) {
+        return b.toString(16).padStart(2, "0");
+      }).join("");
+    });
+  }
+  function account() {
+    var name = document.getElementById("user").value.trim();
+    var pass = document.getElementById("pass").value;
+    if (!name || !pass) return Promise.reject(new Error("empty"));
+    return hash(name + "\n" + pass).then(function (digest) {
+      return { name: name, digest: digest };
+    });
+  }
+  function enter() {
+    gate.style.display = "none";
+    page.hidden = false;
+    like.style.display = "grid";
+    loadLikes();
+  }
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    error.textContent = "";
+    account().then(function (acc) {
+      var map = users();
+      if (!map[acc.name] || map[acc.name] !== acc.digest) {
+        error.textContent = "账号或密码不正确";
+        return;
+      }
+      enter();
+    }).catch(function () {
+      error.textContent = "请填写账号和密码";
+    });
+  });
+  document.getElementById("register").addEventListener("click", function () {
+    error.textContent = "";
+    account().then(function (acc) {
+      var map = users();
+      if (map[acc.name]) {
+        error.textContent = "这个账号已经有了，请直接登录";
+        return;
+      }
+      map[acc.name] = acc.digest;
+      saveUsers(map);
+      enter();
+    }).catch(function () {
+      error.textContent = "请填写账号和密码";
+    });
+  });
+
+  function pick(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+  function fetchText(url) {
+    return fetch(url).then(function (res) {
+      if (!res.ok) throw new Error(String(res.status));
+      return res.text();
+    });
+  }
+  function fileUrls(path) {
+    return [
+      "https://cdn.jsdelivr.net/gh/maya970/allnovelindex@main/" + path,
+      "https://raw.githubusercontent.com/maya970/allnovelindex/main/" + path
+    ];
+  }
+  function fetchFirst(urls) {
+    return fetchText(urls[0]).catch(function () {
+      if (urls.length < 2) throw new Error("fail");
+      return fetchText(urls[1]);
+    });
+  }
+  function loadIndex() {
+    if (paths) return Promise.resolve(paths);
+    return fetchText("books-index.json").then(function (text) {
+      paths = JSON.parse(text);
+      if (!paths.length) throw new Error("empty");
+      return paths;
+    });
+  }
+  function readBooks(path) {
+    return fetchFirst(fileUrls(path)).then(function (text) {
+      var books = [];
+      text.split(/\n+/).forEach(function (line) {
+        line = line.trim();
+        if (!line) return;
+        try {
+          var book = JSON.parse(line);
+          if (book && book.title) books.push(book);
+        } catch (e) {}
+      });
+      return books;
+    });
+  }
+  function snippet(text) {
+    text = (text || "").replace(/\s+/g, " ").trim();
+    if (text.length > 90) text = text.slice(0, 90) + "…";
+    return text;
+  }
+  function loadLikes() {
+    status.textContent = "正在从书目里挑……";
+    list.innerHTML = "";
+    loadIndex().then(function (all) {
+      return readBooks(pick(all));
+    }).then(function (books) {
+      var chosen = [];
+      var pool = books.slice();
+      while (chosen.length < 4 && pool.length) {
+        chosen.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+      }
+      if (!chosen.length) {
+        status.textContent = "这一批没有读出来，再换一批。";
+        return;
+      }
+      status.textContent = "随机挑了 " + chosen.length + " 本。";
+      chosen.forEach(function (book) {
+        var item = document.createElement("article");
+        item.className = "book";
+        var title = document.createElement("strong");
+        title.textContent = book.title;
+        var meta = document.createElement("span");
+        meta.textContent = [book.author || "佚名", book.category || ""].filter(Boolean).join(" · ");
+        var intro = document.createElement("p");
+        intro.textContent = snippet(book.intro);
+        item.appendChild(title);
+        item.appendChild(meta);
+        if (intro.textContent) item.appendChild(intro);
+        if (book.link) {
+          var link = document.createElement("a");
+          link.href = book.link;
+          link.target = "_blank";
+          link.rel = "noopener";
+          link.textContent = "去看看";
+          item.appendChild(link);
+        }
+        list.appendChild(item);
+      });
+    }).catch(function () {
+      status.textContent = "书目暂时没有载入，过一会儿再试。";
+    });
+  }
+  document.getElementById("refresh").addEventListener("click", loadLikes);
+  document.getElementById("again").addEventListener("click", function () {
+    like.style.display = "grid";
+    loadLikes();
+  });
+  document.getElementById("closeLike").addEventListener("click", function () {
+    like.style.display = "none";
+  });
+  document.getElementById("user").focus();
+})();
+</script>
+</body>
+</html>
